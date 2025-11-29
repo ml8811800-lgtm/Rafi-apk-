@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <title>Rafi Play Store</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <style>
+        body {
+            font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+            background-color: #ffffff;
+            margin: 0; padding: 0;
+            color: #202124;
+        }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            position: sticky; top: 0; z-index: 100;
+            background: white;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        header h1 { margin: 0; font-size: 22px; color: #01875f; }
+
+        /* Notice Bar */
+        #noticeBar {
+            background: #e8f0fe; color: #1967d2;
+            padding: 10px 20px; font-size: 14px;
+            display: none; border-bottom: 1px solid #dadce0;
+        }
+
+        /* App Grid */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .app-card {
+            display: flex; flex-direction: column;
+            align-items: center; text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .app-card:active { transform: scale(0.95); }
+
+        .app-icon {
+            width: 70px; height: 70px;
+            border-radius: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            object-fit: cover; margin-bottom: 8px;
+        }
+
+        .app-title {
+            font-size: 13px; font-weight: 500;
+            color: #202124;
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
+        }
+
+        .rating { font-size: 10px; color: #5f6368; margin-top: 2px; }
+
+        /* Full Screen Overlay (Details Page) */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 200;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-in-out;
+            display: none;
+        }
+        .overlay.active { transform: translateY(0); display: block; }
+
+        .details-header { padding: 15px; display: flex; align-items: center; }
+        .back-btn { font-size: 24px; margin-right: 15px; cursor: pointer; border: none; background: none; }
+        
+        .hero-section { display: flex; padding: 0 20px; margin-bottom: 20px; }
+        .hero-icon { width: 80px; height: 80px; border-radius: 16px; margin-right: 15px; object-fit: cover; }
+        .hero-info h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+        .hero-info p { color: #01875f; margin: 5px 0; font-weight: 500; font-size: 14px; }
+
+        .install-btn {
+            background: #01875f; color: white;
+            border: none; width: calc(100% - 40px);
+            margin: 10px 20px; padding: 12px;
+            border-radius: 8px; font-size: 16px; font-weight: bold;
+            cursor: pointer; display: block; text-decoration: none; text-align: center;
+        }
+        .install-btn:active { background: #016e4d; }
+
+        /* Screenshots Scroll */
+        .screenshots-container {
+            display: flex; overflow-x: auto;
+            padding: 10px 20px; gap: 10px;
+            scrollbar-width: none; /* Firefox */
+        }
+        .screenshots-container::-webkit-scrollbar { display: none; }
+        .screenshot-img {
+            height: 200px; border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .description { padding: 20px; color: #5f6368; line-height: 1.5; font-size: 14px; white-space: pre-wrap; }
+        
+        .section-title { padding: 0 20px; font-weight: bold; font-size: 16px; margin-bottom: 10px; color: #202124; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Rafi Store</h1>
+    <div style="width: 24px; height: 24px; background: #ddd; border-radius: 50%;"></div>
+</header>
+
+<div id="noticeBar"></div>
+
+<!-- Home Page List -->
+<div class="app-grid" id="appList"></div>
+
+<!-- Details Page (Hidden initially) -->
+<div id="appDetails" class="overlay">
+    <div class="details-header">
+        <button class="back-btn" onclick="closeDetails()">←</button>
+        <span style="font-weight: bold;">Details</span>
+    </div>
+
+    <div class="hero-section">
+        <img id="dIcon" class="hero-icon" src="" alt="">
+        <div class="hero-info">
+            <h1 id="dName">App Name</h1>
+            <p>Rafi Developers</p>
+            <div class="rating">★ 4.5 • 1M+ Downloads</div>
+        </div>
+    </div>
+
+    <a id="dLink" href="#" class="install-btn" target="_blank">Install</a>
+
+    <div class="section-title">Screenshots</div>
+    <div class="screenshots-container" id="dScreenshots">
+        <!-- Screenshots will go here -->
+    </div>
+
+    <div class="section-title">About this app</div>
+    <div class="description" id="dDesc"></div>
+</div>
+
+<script>
+    let apps = JSON.parse(localStorage.getItem("apps")) || [];
+    let notice = localStorage.getItem("appNotice");
+
+    // Load Notice
+    if (notice) {
+        let bar = document.getElementById("noticeBar");
+        bar.style.display = "block";
+        bar.innerText = "📢 " + notice;
+    }
+
+    // Load Grid
+    function loadGrid() {
+        let list = document.getElementById("appList");
+        list.innerHTML = "";
+
+        apps.forEach((app, index) => {
+            list.innerHTML += `
+                <div class="app-card" onclick="openDetails(${index})">
+                    <img class="app-icon" src="${app.icon}" alt="${app.name}">
+                    <div class="app-title">${app.name}</div>
+                    <div class="rating">4.5 ★</div>
+                </div>
+            `;
+        });
+    }
+
+    // Open Details Overlay
+    function openDetails(index) {
+        let app = apps[index];
+        document.getElementById("dName").innerText = app.name;
+        document.getElementById("dIcon").src = app.icon;
+        document.getElementById("dDesc").innerText = app.desc;
+        document.getElementById("dLink").href = app.link;
+
+        // Load Screenshots
+        let scDiv = document.getElementById("dScreenshots");
+        scDiv.innerHTML = "";
+        
+        if (app.screenshots && app.screenshots.length > 0) {
+            app.screenshots.forEach(sc => {
+                scDiv.innerHTML += `<img class="screenshot-img" src="${sc}">`;
+            });
+        } else {
+            scDiv.innerHTML = "<p style='padding:0 10px; font-size:12px;'>No screenshots available</p>";
+        }
+
+        document.getElementById("appDetails").classList.add("active");
+    }
+
+    // Close Details Overlay
+    function closeDetails() {
+        document.getElementById("appDetails").classList.remove("active");
+    }
+
+    // Handle Hardware Back Button
+    window.onpopstate = function() {
+        closeDetails();
+    };
+
+    loadGrid();
+</script>
+
+</body>
+</html>
